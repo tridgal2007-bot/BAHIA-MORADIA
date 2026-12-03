@@ -1,2 +1,0 @@
-[functions.report-user]
-verify_jwt = true
