@@ -75,7 +75,7 @@ Resumo:
 
 ## Identidade visual Moradia — edição premium
 
-A interface recebeu uma atualização visual ampla, mantendo os fluxos e a integração Supabase existentes. A direção usa arquitetura editorial, verde profundo, tons minerais e acentos suaves, com animações discretas e layouts responsivos.
+A interface recebeu uma atualização visual ampla, mantendo os fluxos e a integração Supabase existentes. A direção usa arquitetura editorial, verde profundo, tons minerais e acentos suaves, com animações discretas e layouts responsivos. A edição mobile reorganiza a navegação numa barra inferior com Início central, retira atalhos repetidos, otimiza formulários e cartões para telas estreitas e redesenha as telas de autenticação e carregamento.
 
 ### Pasta de marca
 
@@ -87,9 +87,15 @@ A pasta `logo/` contém os arquivos da identidade visual:
 
 Para trocar a identidade mais tarde, substitua os SVGs mantendo os mesmos nomes e proporções.
 
+### Navegação mobile e experiência de acesso
+
+Em telas de celular, a navegação principal fica fixa na parte inferior: **Explorar**, **Salvos**, **Início** (destacado no centro), **Mensagens** e **Conta**. O menu suspenso antigo e os atalhos duplicados de mensagens foram removidos. As configurações ficam acessíveis pela área da conta; no desktop, continuam disponíveis pelo ícone de engrenagem.
+
+A tela de login/cadastro tem uma composição própria, sem cabeçalho e rodapé competindo com o formulário. O campo de senha inclui controle de mostrar/ocultar. A tela de carregamento usa os arquivos locais da pasta `logo/`, com animação leve.
+
 ### Configurações disponíveis
 
-Abra `Configurações` pelo ícone de engrenagem no topo (ou no menu mobile) ou visite `#settings`.
+Abra `Configurações` pela área da conta ou visite `#settings`.
 
 - Tema Claro, Noturno ou Automático (acompanha o sistema).
 - Densidade Confortável ou Compacta.

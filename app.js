@@ -239,17 +239,33 @@
 
   function header() {
     const route = routeInfo().path;
+    if (route === 'auth') return '';
     const nav = [ ['home','Início'], ['explore','Explorar imóveis'], ['publish','Anunciar imóvel'] ];
     const avatar = state.profile?.avatar_url || state.user?.user_metadata?.avatar_url || avatarFallback;
     return `
       <header class="topbar"><div class="topbar-inner">
         <a class="brand" href="#home" aria-label="Moradia início"><img class="brand-image" src="./logo/moradia.svg" alt="Moradia — seu lugar no mundo"></a>
-        <nav class="main-nav">${nav.map(([path,label]) => `<a class="nav-link ${route === path ? 'active' : ''}" href="#${path}">${label}</a>`).join('')}</nav>
+        <nav class="main-nav" aria-label="Navegação principal">${nav.map(([path,label]) => `<a class="nav-link ${route === path ? 'active' : ''}" href="#${path}">${label}</a>`).join('')}</nav>
         <div class="top-actions">
-          ${isLoggedIn() ? `<a class="icon-btn" href="#favorites" title="Favoritos">${icon('heart')}</a><a class="icon-btn notification-bell" href="#messages" title="Mensagens e notificações" aria-label="Mensagens, ${state.unreadCount} não lidas">${icon('bell')}${state.unreadCount ? `<span class="notification-count">${state.unreadCount > 99 ? '99+' : state.unreadCount}</span>` : ''}</a><a class="icon-btn" href="#messages" title="Mensagens">${icon('chat')}</a><a class="avatar-button" href="#dashboard"><img class="user-avatar" src="${esc(avatar)}" onerror="this.src='${avatarFallback}'"><span>${esc((state.profile?.full_name || state.user?.email || 'Minha conta').split(' ')[0])}</span></a>` : `<a class="btn btn-ghost desktop-action" href="#auth">Entrar</a><a class="btn btn-primary btn-sm desktop-action" href="#auth">Criar conta</a>`}<a class="icon-btn settings-shortcut ${route === 'settings' ? 'active' : ''}" href="#settings" title="Configurações" aria-label="Configurações">${icon('settings')}</a>
-          <button class="icon-btn mobile-menu" data-action="mobile-menu" aria-label="Abrir menu">${icon('menu')}</button>
+          ${isLoggedIn() ? `<a class="icon-btn" href="#favorites" title="Favoritos" aria-label="Favoritos">${icon('heart')}</a><a class="icon-btn notification-bell" href="#messages" title="Mensagens e notificações" aria-label="Mensagens, ${state.unreadCount} não lidas">${icon('bell')}${state.unreadCount ? `<span class="notification-count">${state.unreadCount > 99 ? '99+' : state.unreadCount}</span>` : ''}</a><a class="avatar-button" href="#dashboard"><img class="user-avatar" src="${esc(avatar)}" onerror="this.src='${avatarFallback}'"><span>${esc((state.profile?.full_name || state.user?.email || 'Minha conta').split(' ')[0])}</span></a>` : `<a class="btn btn-ghost desktop-action" href="#auth">Entrar</a><a class="btn btn-primary btn-sm desktop-action" href="#auth">Criar conta</a>`}<a class="icon-btn settings-shortcut ${route === 'settings' ? 'active' : ''}" href="#settings" title="Configurações" aria-label="Configurações">${icon('settings')}</a>
         </div>
-      </div><nav class="mobile-nav">${nav.map(([path,label]) => `<a href="#${path}">${label}</a>`).join('')}<a href="#favorites">Favoritos</a><a href="#messages">Mensagens</a><a href="#settings">Configurações</a>${isLoggedIn() ? '<a href="#dashboard">Minha conta</a>' : '<a href="#auth">Entrar / Criar conta</a>'}</nav></header>${!client?'<div class="connection-banner"><span>◉</span> Visualização local sem conexão — configure o arquivo <strong>config.js</strong> para carregar imóveis reais e habilitar login, anúncios e mensagens.</div>':(state.dataError?`<div class="connection-banner connection-error"><span>!</span> Não foi possível carregar os dados do Supabase: ${esc(state.dataError)}</div>`:'')}`;
+      </div></header>${!client?'<div class="connection-banner"><span>◉</span> Visualização local sem conexão — configure o arquivo <strong>config.js</strong> para carregar imóveis reais e habilitar login, anúncios e mensagens.</div>':(state.dataError?`<div class="connection-banner connection-error"><span>!</span> Não foi possível carregar os dados do Supabase: ${esc(state.dataError)}</div>`:'')}`;
+  }
+
+  function bottomNavigation() {
+    const { path, parts } = routeInfo();
+    if (path === 'auth') return '';
+    const profileActive = ['dashboard','settings'].includes(path) || parts[0] === 'profile';
+    const accountHref = isLoggedIn() ? '#dashboard' : '#auth';
+    const unread = state.unreadCount ? `<span class="bottom-nav-badge">${state.unreadCount > 99 ? '99+' : state.unreadCount}</span>` : '';
+    const item = (href, name, label, active, extra = '') => `<a class="bottom-nav-item ${active ? 'active' : ''} ${extra}" href="${href}" ${active ? 'aria-current="page"' : ''}>${icon(name,20)}<span>${label}</span></a>`;
+    return `<nav class="mobile-bottom-nav" aria-label="Navegação principal">
+      ${item('#explore','search','Explorar',path==='explore')}
+      ${item('#favorites','heart','Salvos',path==='favorites')}
+      ${item('#home','home','Início',path==='home', 'bottom-nav-home')}
+      <a class="bottom-nav-item ${path==='messages'?'active':''}" href="#messages" ${path==='messages'?'aria-current="page"':''}>${icon('chat',20)}<span>Mensagens</span>${unread}</a>
+      ${item(accountHref,'user',isLoggedIn()?'Conta':'Entrar',profileActive || (!isLoggedIn()&&path==='auth'))}
+    </nav>`;
   }
   function footer() {
     return `<footer class="footer"><div class="container"><div class="footer-grid">
@@ -348,12 +364,32 @@
     return `<main class="page"><div class="container"><div class="page-heading"><div><div class="eyebrow">Área do anunciante</div><h1>Meu espaço</h1><p>Cuide dos seus anúncios e mantenha seu perfil atualizado.</p></div><a class="btn btn-primary" href="#publish">${icon('plus',16)} Novo anúncio</a></div>
       <div class="dashboard-stat-grid"><div class="dashboard-stat"><span>Total de anúncios</span><strong>${list.length}</strong><em>Seu catálogo</em></div><div class="dashboard-stat"><span>Publicados</span><strong>${active}</strong><em>Visíveis para todos</em></div><div class="dashboard-stat"><span>Finalizados</span><strong>${rented}</strong><em>Vendidos ou alugados</em></div><div class="dashboard-stat"><span>Conversas</span><strong>${state.conversations.length}</strong><em>Interessados em contato</em></div></div>
       <div class="split-layout"><section><div class="section-head"><div><div class="eyebrow">Seu catálogo</div><h2 class="section-title" style="font-size:24px">Meus imóveis</h2></div></div>${list.length?list.map(p=>`<div class="listing-row"><img src="${esc(photo(p))}" onerror="this.src='${noPropertyPhoto}'"><div><h4>${esc(p.title)}</h4><p>${esc(fmtLocation(p))} · ${fmtMoney(p.price)} ${p.transaction_type==='rent'?'/ mês':''}</p><span class="status-pill ${statusClass(p.status)}">${fmtStatus(p.status)}</span></div><div class="listing-actions"><a class="btn btn-outline btn-sm" href="#property/${encodeURIComponent(p.id)}">Ver</a><a class="btn btn-outline btn-sm" href="#publish?id=${encodeURIComponent(p.id)}">${icon('edit',13)} Editar</a><label class="status-select-wrap"><span>Status</span><select class="status-select" data-status-select data-id="${esc(p.id)}" aria-label="Alterar status de ${esc(p.title)}">${statusOptions(p).map(([v,l])=>`<option value="${v}" ${p.status===v?'selected':''}>${l}</option>`).join('')}</select></label><button class="btn btn-danger btn-sm" data-action="delete-property" data-id="${esc(p.id)}" title="Excluir">${icon('trash',13)}</button></div></div>`).join(''):emptyState('Você ainda não publicou imóveis','Crie seu primeiro anúncio e comece a receber mensagens.','Publicar imóvel','publish')}</section>
-      <aside><div class="panel"><h3 class="panel-title">Meu perfil público</h3><div class="owner-mini" style="border:0;padding:0;margin:0 0 15px"><img src="${esc(state.profile?.avatar_url||avatarFallback)}"><div><strong>${esc(state.profile?.full_name||'Meu perfil')}</strong><span>Seu perfil de anunciante</span></div></div><p class="tiny muted">Adicione uma apresentação, telefone e WhatsApp para que interessados possam conhecer você.</p><button class="btn btn-outline btn-block" data-action="edit-profile">${icon('edit',14)} Editar perfil</button><a class="btn btn-ghost btn-block" href="#profile/${encodeURIComponent(state.user.id)}">Ver perfil público</a><div class="divider"></div><a class="text-link" href="#messages">${icon('chat',14)} Abrir mensagens</a></div><button class="btn btn-ghost btn-block" style="margin-top:12px" data-action="logout">${icon('logout',14)} Sair da conta</button></aside>
+      <aside><div class="panel"><h3 class="panel-title">Meu perfil público</h3><div class="owner-mini" style="border:0;padding:0;margin:0 0 15px"><img src="${esc(state.profile?.avatar_url||avatarFallback)}"><div><strong>${esc(state.profile?.full_name||'Meu perfil')}</strong><span>Seu perfil de anunciante</span></div></div><p class="tiny muted">Adicione uma apresentação, telefone e WhatsApp para que interessados possam conhecer você.</p><button class="btn btn-outline btn-block" data-action="edit-profile">${icon('edit',14)} Editar perfil</button><a class="btn btn-ghost btn-block" href="#profile/${encodeURIComponent(state.user.id)}">Ver perfil público</a><div class="divider"></div><a class="text-link" href="#settings">${icon('settings',14)} Configurações</a></div><button class="btn btn-ghost btn-block" style="margin-top:12px" data-action="logout">${icon('logout',14)} Sair da conta</button></aside>
       </div></div></main>`;
   }
   function authRequired(message) { return `<main class="page"><div class="container">${emptyState('Entre na sua conta',message,'Entrar ou criar conta','auth')}</div></main>`; }
   function authPage() {
-    return `<main class="page"><div class="container"><div class="auth-wrap"><section class="auth-art"><a class="brand auth-brand" href="#home"><img class="brand-image" src="./logo/moradia-invertida.svg" alt="Moradia — seu lugar no mundo"></a><div><div class="eyebrow" style="color:#c2d2c5">Um novo jeito de encontrar seu lugar</div><h2>O espaço certo muda <em>tudo.</em></h2><p>Crie sua conta para publicar imóveis, salvar seus favoritos e conversar diretamente com anunciantes.</p></div><div class="auth-bottom">Sua próxima história começa com um endereço.</div></section><section class="auth-form-side"><div class="eyebrow">Bem-vindo à Moradia</div><h1>${state.authMode==='login'?'Que bom ter você de volta.':'Crie sua conta.'}</h1><p>${state.authMode==='login'?'Entre para continuar de onde parou.':'É rápido e gratuito começar.'}</p><form data-form="auth"><div class="field ${state.authMode==='login'?'hidden':''}" style="margin-bottom:13px"><label>Seu nome</label><input name="name" autocomplete="name" placeholder="Como podemos chamar você?"></div><div class="field" style="margin-bottom:13px"><label>E-mail</label><input name="email" type="email" required autocomplete="email" placeholder="voce@email.com"></div><div class="field" style="margin-bottom:18px"><label>Senha</label><input name="password" type="password" minlength="6" required autocomplete="${state.authMode==='login'?'current-password':'new-password'}" placeholder="Mínimo de 6 caracteres"></div><button class="btn btn-primary btn-block" type="submit">${state.authMode==='login'?'Entrar na minha conta':'Criar minha conta'} ${icon('arrow',15)}</button></form><div class="auth-switch">${state.authMode==='login'?'Ainda não tem conta?':'Já tem uma conta?'} <button data-action="switch-auth">${state.authMode==='login'?'Criar conta':'Fazer login'}</button></div>${!client?`<div class="divider"></div><div class="notice warning">${esc(connectionNotice())}</div>`:''}</section></div></div></main>`;
+    const isLogin = state.authMode === 'login';
+    return `<main class="page auth-page"><div class="container auth-container"><div class="auth-wrap">
+      <section class="auth-art">
+        <a class="auth-back-link" href="#home">${icon('arrow',14)} Voltar para a Moradia</a>
+        <div class="auth-art-brand"><img src="./logo/moradia-invertida.svg" alt="Moradia"></div>
+        <div class="auth-art-content"><span class="auth-art-kicker"><i></i> UM LUGAR PARA COMEÇAR</span><h2>Seu próximo capítulo merece um <em>bom endereço.</em></h2><p>Encontre espaços para viver novas histórias, anuncie seu imóvel e converse com pessoas de forma simples e segura.</p></div>
+        <div class="auth-art-scene" aria-hidden="true"><div class="auth-scene-halo"></div><div class="auth-scene-ground"></div><div class="auth-scene-house"><div class="auth-house-roof"></div><div class="auth-house-front"><i></i><i></i><b></b></div><div class="auth-house-side"></div></div><div class="auth-scene-tree tree-a"></div><div class="auth-scene-tree tree-b"></div><div class="auth-scene-stone"></div></div>
+        <div class="auth-art-footer"><span>DESCOBRIR <b>·</b> CONECTAR <b>·</b> PERTENCER</span><span>Uma jornada começa em casa.</span></div>
+      </section>
+      <section class="auth-form-side"><div class="auth-form-kicker">${isLogin?'BEM-VINDO DE VOLTA':'É BOM TER VOCÊ AQUI'}</div><h1>${isLogin?'Entre no seu espaço.':'Crie sua conta.'}</h1><p>${isLogin?'Acesse seus imóveis, conversas e favoritos.':'Comece a descobrir lugares e publicar seus imóveis.'}</p>
+        <form data-form="auth" class="auth-form">
+          <div class="field auth-name-field ${isLogin?'hidden':''}"><label for="auth-name">Nome completo</label><input id="auth-name" name="name" autocomplete="name" placeholder="Como podemos chamar você?" ${isLogin?'':'required'}></div>
+          <div class="field"><label for="auth-email">E-mail</label><div class="auth-input-wrap"><span class="auth-input-icon">${icon('mail',17)}</span><input id="auth-email" name="email" type="email" required autocomplete="email" placeholder="voce@email.com"></div></div>
+          <div class="field"><label for="auth-password">Senha</label><div class="auth-input-wrap auth-password-wrap"><span class="auth-input-icon">${icon('shield',17)}</span><input id="auth-password" name="password" type="password" minlength="6" required autocomplete="${isLogin?'current-password':'new-password'}" placeholder="${isLogin?'Digite sua senha':'Crie uma senha segura'}"><button type="button" class="auth-password-toggle" data-action="toggle-password" aria-label="Mostrar senha">Mostrar</button></div><small class="auth-field-hint">${isLogin?'Sua senha é protegida e nunca aparece no seu perfil.':'Use pelo menos 6 caracteres.'}</small></div>
+          <button class="btn btn-primary btn-block auth-submit" type="submit">${isLogin?'Entrar na minha conta':'Criar minha conta'} ${icon('arrow',16)}</button>
+        </form>
+        <div class="auth-switch">${isLogin?'Ainda não tem uma conta?':'Já tem uma conta?'} <button data-action="switch-auth">${isLogin?'Criar conta grátis':'Fazer login'}</button></div>
+        <div class="auth-secure-note">${icon('shield',14)} Seus dados e conversas ficam protegidos.</div>
+        ${!client?`<div class="notice warning auth-connection-notice">${esc(connectionNotice())}</div>`:''}
+      </section>
+    </div><div class="auth-legal">Ao continuar, você concorda em usar a Moradia com respeito e responsabilidade.</div></div></main>`;
   }
   function publishPage(id) {
     if (!client) return `<main class="page"><div class="container">${emptyState('Publicação ainda não conectada',connectionNotice(),'Ir para login','auth')}</div></main>`;
@@ -462,7 +498,7 @@
     else if (parts[0] === 'messages') content = messagesPage(parts[1]);
     else if (path === 'auth') content = authPage();
     else content = homePage();
-    app.innerHTML = `${header()}${content}${footer()}${state.showProfileModal?profileEditModal():''}${state.reportTarget?reportModal():''}<div class="toast-stack"></div>`;
+    app.innerHTML = `${header()}${content}${path === 'auth' ? '' : footer()}${bottomNavigation()}${state.showProfileModal?profileEditModal():''}${state.reportTarget?reportModal():''}<div class="toast-stack"></div>`;
     if (path === 'messages' && parts[1]) scrollChatToBottom();
     if (path === 'home') bindHeroParallax();
   }
@@ -601,7 +637,7 @@
     const action=target.dataset.action;const id=target.dataset.id;
     if(action==='favorite'){event.preventDefault();await toggleFavorite(id);}
     else if(action==='start-chat'){event.preventDefault();await startChat(id);}
-    else if(action==='mobile-menu'){document.querySelector('.mobile-nav')?.classList.toggle('open');}
+    else if(action==='toggle-password'){const input=document.getElementById('auth-password');if(input){const reveal=input.type==='password';input.type=reveal?'text':'password';target.textContent=reveal?'Ocultar':'Mostrar';target.setAttribute('aria-label',reveal?'Ocultar senha':'Mostrar senha');}}
     else if(action==='switch-auth'){state.authMode=state.authMode==='login'?'signup':'login';render();}
     else if(action==='logout'){await logout();}
     else if(action==='report-user'){event.preventDefault();const userId=target.dataset.userId;if(!isLoggedIn()){toast('Entre na sua conta para denunciar um usuário.','error');go('auth');return;}if(userId===state.user.id){toast('Você não pode denunciar sua própria conta.','error');return;}state.reportTarget={userId,propertyId:target.dataset.propertyId||null};render();}
